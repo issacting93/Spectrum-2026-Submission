@@ -1,0 +1,273 @@
+%%
+%% DIS 2026 Interactivity Submission
+%% Spectrum: Experiencing Role Asymmetry in AI-Mediated Institutional Communication
+%%
+%% Use: \documentclass[manuscript, review]{acmart}
+%% NOT anonymized per DIS 2026 Interactivity guidelines
+%%
+
+\documentclass[manuscript, review]{acmart}
+
+%% Rights management information
+\setcopyright{acmlicensed}
+\copyrightyear{2026}
+\acmYear{2026}
+\acmDOI{XXXXXXX.XXXXXXX}
+
+%% Conference information
+\acmConference[DIS '26]{Designing Interactive Systems Conference}{June 13--17, 2026}{Singapore}
+\acmBooktitle{Companion Publication of the 2026 ACM Designing Interactive Systems Conference (DIS '26 Companion), June 13--17, 2026, Singapore}
+\acmISBN{978-1-4503-XXXX-X/26/06}
+
+%%
+%% end of the preamble, start of the body of the document source.
+\begin{document}
+
+\title{Spectrum: Experiencing Role Asymmetry in AI-Mediated Institutional Communication}
+
+%% Authors - NOT anonymized per DIS 2026 Interactivity guidelines
+\author{Elise Teo}
+\affiliation{%
+  \institution{Government Technology Agency (GovTech)}
+  \city{Singapore}
+  \country{Singapore}
+}
+
+\author{Mary Heng}
+\affiliation{%
+  \institution{Government Technology Agency (GovTech)}
+  \city{Singapore}
+  \country{Singapore}
+}
+
+\author{Immanuel Lim}
+\affiliation{%
+  \institution{Government Technology Agency (GovTech)}
+  \city{Singapore}
+  \country{Singapore}
+}
+
+\author{Issac Ting}
+\affiliation{%
+  \institution{Government Technology Agency (GovTech)}
+  \city{Singapore}
+  \country{Singapore}
+}
+
+\renewcommand{\shortauthors}{Teo, Heng, Lim, and Ting}
+
+\begin{abstract}
+Spectrum is an interactive demonstration of an AI-mediated communication system designed to support non-verbal clients and service officers in institutional service encounters. Participants alternate between two roles: (1) a client seeking government services while preferring non-verbal communication, and (2) a service officer working under time pressure, accountability constraints, and incomplete requests.
+
+Across paired stations, attendees use asymmetric interfaces---client scripts and visual keyboards versus officer word banks, service resources, and AI-suggested clarification questions---and encounter three recurring challenges that Spectrum is designed to address: accelerating interaction without over-constraining expression, supporting clarification without over-framing meaning, and enabling service continuity without undermining client privacy.
+
+Rather than claiming to eliminate institutional asymmetry, Spectrum is presented as a practical design response to it. By making role differences explicit and embedding safeguards into AI-mediated workflows, the system aims to balance accessibility, efficiency, and accountability in real service settings. The demonstration contributes (1) a deployable approach to accessibility in institutional communication, (2) concrete design patterns for asymmetric interaction, and (3) empirical insight into how AI can be integrated as a supportive---rather than dominating---third actor in high-stakes encounters.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10003120.10003121.10003129</concept_id>
+       <concept_desc>Human-centered computing~Interactive systems and tools</concept_desc>
+       <concept_significance>500</concept_significance>
+   </concept>
+   <concept>
+       <concept_id>10003120.10003121.10003125.10011752</concept_id>
+       <concept_desc>Human-centered computing~Haptic devices</concept_desc>
+       <concept_significance>300</concept_significance>
+   </concept>
+   <concept>
+       <concept_id>10003120.10003123.10010860</concept_id>
+       <concept_desc>Human-centered computing~Accessibility technologies</concept_desc>
+       <concept_significance>500</concept_significance>
+   </concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Human-centered computing~Interactive systems and tools}
+\ccsdesc[500]{Human-centered computing~Accessibility technologies}
+\ccsdesc[300]{Human-centered computing~Collaborative and social computing systems and tools}
+
+\keywords{Assistive communication, institutional interaction, power asymmetry, AI-mediated communication, accessibility}
+
+\maketitle
+
+\section{What This Demo Is}
+
+Spectrum is a paired-station interactive experience in which attendees inhabit both sides of a government service encounter: a client who prefers not to speak, and a service officer who must interpret short, ambiguous requests under time constraints.
+
+The demo foregrounds a central design challenge: institutional communication is not dyadic. Even when only two people are present, interaction is shaped by policies, documentation practices, service targets, and accountability regimes. Spectrum is designed as a concrete response to this reality. Rather than optimizing only for individual usability, it introduces asymmetric but complementary interfaces that reflect the distinct responsibilities and vulnerabilities of each role, aiming to make accessible communication feasible under real operational conditions.
+
+\subsection{Experience at a Glance}
+
+\begin{itemize}
+    \item \textbf{Duration:} 15--22 minutes per participant pair
+    \item \textbf{Stations:} Client (8--10 min) $\rightarrow$ Officer (8--10 min) $\rightarrow$ Reflection (5 min)
+    \item \textbf{Core materials:} Scripts and visual keyboards; officer word banks and resources; AI clarification suggestions; log-saving request moment
+    \item \textbf{What it surfaces:} Efficiency vs.\ expression; agency vs.\ support; privacy vs.\ accountability
+\end{itemize}
+
+
+\section{What Participants Do}
+
+\subsection{Station 1: Client Role (8--10 minutes)}
+
+\textbf{Scenario.} You need to update your address after moving apartments. You feel anxious about institutional encounters and prefer not to speak.
+
+\begin{figure}[h]
+  \centering
+  \begin{minipage}{0.32\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig-sidebar.png}
+    \caption{Sidebar}
+  \end{minipage}\hfill
+  \begin{minipage}{0.32\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig-keyboard.png}
+    \caption{Keyboards}
+  \end{minipage}\hfill
+  \begin{minipage}{0.32\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig-scripts.png}
+    \caption{Scripts}
+  \end{minipage}
+  \caption{Client Station Interface: (a) Navigation sidebar, (b) Visual keyboards for rapid input, (c) Script management for checking saved phrases.}
+  \Description{Three mobile interface screenshots side by side. Left shows a sidebar menu with options like Client Details and Resources. Middle shows a chat interface with a visual keyboard toggle. Right shows a list of pre-written scripts like 'I need help with printing CDC vouchers'.}
+  \label{fig:client_ui}
+\end{figure}
+
+Participants use a tablet interface featuring:
+\begin{itemize}
+    \item Customizable scripts (short, repeatable phrases)
+    \item Multiple input modes (visual word bank, category scripts, free text, quick actions)
+    \item A scenario card encouraging experimentation with at least two modes
+\end{itemize}
+
+A facilitator (or paired participant) plays the officer role and responds realistically, including occasional clarification prompts.
+
+\textbf{Reflection prompts (client):}
+\begin{itemize}
+    \item Which input mode felt easiest to use under stress?
+    \item When did scripts help you---and when did they limit what you could say?
+\end{itemize}
+
+
+\subsection{Station 2: Officer Role (8--10 minutes)}
+
+\textbf{Scenario.} You are handling requests during peak hours with a target time per client. You receive incomplete, fragmented messages.
+
+Participants use a desktop interface featuring:
+\begin{itemize}
+    \item Domain-specific word banks and templated responses
+    \item Searchable service resources
+    \item AI-suggested clarification questions for ambiguous messages
+    \item Optional initiation of a chat-log saving request ``for continuity''
+\end{itemize}
+
+A facilitator (or paired participant) plays the client role and sends intentionally ambiguous messages.
+
+\textbf{Reflection prompts (officer):}
+\begin{itemize}
+    \item When did you rely on AI clarification suggestions?
+    \item Did the interface make it easier to respond---or easier to control the exchange?
+\end{itemize}
+
+
+\subsection{Station 3: Guided Reflection (5 minutes)}
+
+Participants compare experiences in a short debrief guided by posted prompts:
+\begin{itemize}
+    \item ``Whose time was the system optimizing for?''
+    \item ``Did AI help you---or frame what you could ask or say?''
+    \item ``Could you refuse logging if you were the client?''
+\end{itemize}
+
+The goal is not task completion, but to surface design tensions through experience.
+
+
+\section{Why Asymmetry: Institutional Interaction Is Not ``Two Equal Users''}
+
+Accessibility is often framed as an individual accommodation problem: provide a better interface and the user can participate. Spectrum starts from a different premise: institutional encounters embed role asymmetry \cite{star1999ethnography, suchman1995making}.
+
+In government service delivery, the officer's role is tied to procedures, throughput, and accountability. The client's role is tied to eligibility, disclosure risks, anxiety, and the need to be legible within institutional categories \cite{lipsky2010street}. These roles shape what counts as ``effective communication'' long before any interface is introduced.
+
+Spectrum operationalizes this reality through four levels of institutional mediation that guide system design and feature allocation (Table~\ref{tab:levels}).
+
+\begin{table*}[ht]
+\caption{Levels of institutional mediation in Spectrum}
+\label{tab:levels}
+\begin{tabular}{llllll}
+\toprule
+\textbf{Level} & \textbf{Name} & \textbf{Client experience} & \textbf{Officer experience} & \textbf{AI's role} & \textbf{Key tension} \\
+\midrule
+L0 & Legibility & ``Help me understand what's available.'' & (Often absent) & Summarise, simplify, retrieve & Access $\leftrightarrow$ Framing \\
+L1 & Initiation & ``Let me ask for help easily.'' & ``Give me a clear starting point.'' & Provide scripts, starters & Ease $\leftrightarrow$ Expression \\
+L2 & Interpretation & ``Don't make me re-explain.'' & ``Help me resolve this quickly.'' & Suggest clarification Qs & Support $\leftrightarrow$ Control \\
+L3 & Accountability & ``Help me without trapping my data.'' & ``I need continuity and records.'' & Structure summaries, logs & Privacy $\leftrightarrow$ Continuity \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+As participants move across these levels, asymmetry intensifies: institutional stakes increase, AI mediation becomes more consequential, and consent becomes harder to disentangle from compliance.
+
+Spectrum therefore does not attempt to enforce symmetry between clients and officers. Instead, it treats role asymmetry as a design constraint and organizes functionality accordingly. Different affordances are provided to each party to support their responsibilities while mitigating predictable harms: expression loss at initiation, interpretive dominance during clarification, and coercive consent during documentation.
+
+
+\subsection{Asymmetric Affordances as a Design Strategy}
+
+Spectrum makes role asymmetry tangible through differentiated interface capabilities.
+
+\textbf{Client-side affordances (expression-oriented):}
+\begin{itemize}
+    \item Customizable scripts and rapid selection
+    \item Visual input modes to reduce cognitive load
+    \item Private script editing
+\end{itemize}
+
+\textbf{Officer-side affordances (institution-oriented):}
+\begin{itemize}
+    \item Domain word banks and service resources
+    \item AI-suggested clarification questions
+    \item Initiation of a log-saving request
+\end{itemize}
+
+These asymmetries are not side effects but intentional safeguards. Scripts reduce client burden without requiring disclosure of disability. Clarification suggestions reduce officer workload while preserving human choice. Log-saving requires explicit mutual confirmation.
+
+
+\section{Designed Moments: Experiencing Trade-offs}
+
+The demonstration includes three recurring interaction moments that operationalize the tensions Spectrum is designed to manage.
+
+\textbf{Moment 1: Script Limits (L1---Initiation).} Clients encounter situations that do not fit pre-configured scripts. Choices: use the closest script (fast but imprecise), switch to free text (expressive but slower), or avoid the topic. This reveals how friction reduction can compress meaning into institutionally legible forms.
+
+\textbf{Moment 2: AI Clarification (L2---Interpretation).} Officers receive ambiguous messages accompanied by AI-suggested clarification questions. Choices: select an AI suggestion, ask an open-ended question, or combine both. This reveals how AI mediates understanding while shaping what counts as reasonable interpretation \cite{amershi2019guidelines, ehsan2021expanding}.
+
+\textbf{Moment 3: Log Saving (L3---Accountability).} Officers request to save the conversation for continuity of service. Choices: consent, decline, or request justification. This reveals how formal consent mechanisms interact with implicit institutional pressure.
+
+
+\section{Contributions}
+
+Spectrum contributions to DIS Interactivity in three ways, building on prior work in disability studies \cite{mankoff2010disability, williams2021disability} and participatory design \cite{light2012human}:
+
+\begin{enumerate}
+    \item \textbf{A deployable model for institutional accessibility.} It demonstrates how AI-mediated communication tools can operate within real service constraints while reducing participation barriers for non-verbal clients.
+    
+    \item \textbf{Design patterns for asymmetric interaction.} The system provides concrete strategies for allocating interface capabilities across unequal roles to balance efficiency, agency, and accountability.
+    
+    \item \textbf{Guidance for integrating AI as a supportive third actor.} The demo illustrates how AI can assist without fully controlling interpretation, documentation, or consent.
+\end{enumerate}
+
+
+\section{Conclusion}
+
+Spectrum shows that accessibility in public service communication is not simply a matter of improving individual interfaces, but of designing for structurally unequal roles embedded in institutional systems. By explicitly modeling these asymmetries and shaping AI mediation around them, the system offers a practical approach to making institutional interaction more inclusive.
+
+
+\begin{acks}
+[Acknowledgments to be added after acceptance.]
+\end{acks}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,465 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, positioning, fit, backgrounds}
+
+\definecolor{primary}{HTML}{2B5797}
+\definecolor{secondary}{HTML}{4A90A4}
+\definecolor{accent}{HTML}{E07B39}
+\definecolor{lightbg}{HTML}{F0F4F8}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primary,
+    urlcolor=secondary
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\textit{Spectrum -- Technical Specifications}}
+\lhead{\textit{DIS 2026 Interactivity}}
+\rfoot{Page \thepage}
+
+\title{\vspace{-1cm}\textbf{\color{primary}SPECTRUM}\\[0.3cm]
+\Large Technical Specifications and Requirements\\[0.2cm]
+\normalsize DIS 2026 Interactivity Submission}
+\author{Elise Teo, Mary Heng, Immanuel Lim, Issac Ting\\[0.1cm]\small Government Technology Agency (GovTech)}
+\date{February 2026}
+
+\begin{document}
+
+\maketitle
+
+\vspace{-0.5cm}
+\begin{center}
+\colorbox{lightbg}{\parbox{0.9\textwidth}{\centering\small
+\textbf{Document Purpose:} This document details venue requirements, technical setup, equipment specifications, and risk management protocols for the Spectrum interactive demonstration.
+}}
+\end{center}
+
+\tableofcontents
+\newpage
+
+%% ============================================================
+\section{System Overview}
+%% ============================================================
+
+Spectrum is a paired-station interactive demonstration exploring role asymmetry in AI-mediated institutional communication. The system consists of three stations connected through a shared backend server.
+
+\subsection{Architecture Diagram}
+
+\begin{center}
+\begin{tikzpicture}[
+    node distance=1.5cm,
+    station/.style={rectangle, draw=primary, fill=lightbg, minimum width=3cm, minimum height=1.2cm, align=center, rounded corners, thick},
+    server/.style={rectangle, draw=accent, fill=white, minimum width=3.5cm, minimum height=1.5cm, align=center, rounded corners=0.3cm, thick},
+    service/.style={rectangle, draw=secondary, fill=white, minimum width=2.5cm, minimum height=0.9cm, align=center, rounded corners, thick},
+    arrow/.style={->, thick, >=stealth}
+]
+
+% Stations
+\node[station] (client) {Client Station\\(Tablet)};
+\node[station, right=3cm of client] (officer) {Officer Station\\(Desktop)};
+\node[station, right=3cm of officer] (reflect) {Reflection Station\\(Display/Poster)};
+
+% Server
+\node[server, below=2cm of officer] (server) {Backend Server\\Node.js + Socket.IO};
+
+% Services
+\node[service, below left=1.5cm and 0.5cm of server] (db) {PostgreSQL\\Database};
+\node[service, below right=1.5cm and 0.5cm of server] (ai) {Claude API\\(AI Service)};
+
+% Connections
+\draw[arrow, primary] (client) -- node[left, pos=0.3] {\small WebSocket} (server);
+\draw[arrow, primary] (officer) -- (server);
+\draw[arrow, secondary, dashed] (reflect) -- node[right, pos=0.3] {\small Optional} (server);
+\draw[arrow] (server) -- (db);
+\draw[arrow] (server) -- (ai);
+
+% Background box
+\begin{scope}[on background layer]
+\node[draw=gray, dashed, fit=(client)(officer)(reflect), inner sep=0.5cm, label=above:{\small Demo Floor}] {};
+\end{scope}
+
+\end{tikzpicture}
+\end{center}
+
+\subsection{Data Flow Summary}
+
+\begin{enumerate}[leftmargin=*]
+    \item Client composes message via visual keyboard, scripts, or free text
+    \item Message transmitted to server via WebSocket connection
+    \item Server routes message to paired Officer station
+    \item If message is ambiguous, server queries Claude API for clarification suggestions
+    \item Officer receives message with optional AI suggestions
+    \item Officer response follows reverse path to Client
+    \item Optional: Conversation can be logged with mutual consent
+\end{enumerate}
+
+
+%% ============================================================
+\section{Space and Layout Requirements}
+%% ============================================================
+
+\subsection{Minimum Footprint}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Requirement} & \textbf{Specification} & \textbf{Notes} \\
+\midrule
+Total floor space & $3\text{m} \times 2\text{m}$ per unit & Minimum for one participant pair \\
+Table space & 2 separate surfaces & Client and Officer stations \\
+Power outlets & 4 minimum & Within 2m of stations \\
+Seating & 2 chairs per unit & Adjustable height preferred \\
+Signage space & Wall or easel & For reflection prompts \\
+\bottomrule
+\end{tabular}
+\caption{Space requirements per demonstration unit}
+\end{table}
+
+\subsection{Recommended Layout}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.8]
+    % Floor outline
+    \draw[thick] (0,0) rectangle (10,6);
+    
+    % Client station
+    \draw[fill=lightbg, rounded corners] (0.5,3.5) rectangle (3,5.5);
+    \node at (1.75,4.5) {\small\textbf{CLIENT}};
+    \node at (1.75,4) {\tiny Tablet + Stand};
+    \draw[fill=gray!30] (1.25,3) rectangle (2.25,3.4);
+    \node at (1.75,3.2) {\tiny Chair};
+    
+    % Officer station  
+    \draw[fill=lightbg, rounded corners] (7,3.5) rectangle (9.5,5.5);
+    \node at (8.25,4.5) {\small\textbf{OFFICER}};
+    \node at (8.25,4) {\tiny Desktop/Laptop};
+    \draw[fill=gray!30] (7.75,3) rectangle (8.75,3.4);
+    \node at (8.25,3.2) {\tiny Chair};
+    
+    % Divider
+    \draw[dashed, thick, secondary] (5,2.5) -- (5,5.5);
+    \node[rotate=90] at (5.3,4) {\tiny Visual Separation};
+    
+    % Reflection area
+    \draw[fill=accent!20, rounded corners] (3.5,0.5) rectangle (6.5,2);
+    \node at (5,1.5) {\small\textbf{REFLECTION}};
+    \node at (5,1) {\tiny Prompts Display};
+    
+    % Entry/Exit
+    \draw[->, thick, accent] (-0.5,4.5) -- (0.3,4.5);
+    \node[left] at (-0.5,4.5) {\tiny Entry};
+    \draw[->, thick, accent] (5,0.3) -- (5,-0.5);
+    \node[below] at (5,-0.5) {\tiny Exit};
+    
+    % Server (hidden)
+    \draw[fill=gray!20, rounded corners] (8,0.5) rectangle (9.5,1.5);
+    \node at (8.75,1) {\tiny Server};
+    
+    % Dimensions
+    \draw[<->] (0,-0.3) -- (10,-0.3);
+    \node at (5,-0.6) {\small 3m};
+    \draw[<->] (10.3,0) -- (10.3,6);
+    \node[rotate=90] at (10.6,3) {\small 2m};
+\end{tikzpicture}
+\end{center}
+
+\textbf{Key layout principles:}
+\begin{itemize}[leftmargin=*]
+    \item Position Client and Officer stations with visual separation (back-to-back or with partition) to simulate institutional distance
+    \item Reflection station at exit point, visible after completing both roles
+    \item Server equipment can be hidden under table or in nearby area
+    \item Clear flow path: Entry $\rightarrow$ Client $\rightarrow$ Officer $\rightarrow$ Reflection $\rightarrow$ Exit
+\end{itemize}
+
+
+%% ============================================================
+\section{Hardware Requirements}
+%% ============================================================
+
+\subsection{Equipment List (Per Demo Unit)}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Item} & \textbf{Qty} & \textbf{Specifications} & \textbf{Provided by} \\
+\midrule
+Tablet & 1 & 10--12'' touchscreen, iOS 15+ or Android 12+ & Authors \\
+Tablet stand & 1 & Adjustable angle, stable base & Authors \\
+Laptop/Desktop & 1 & 15''+ display, modern browser & Authors \\
+External keyboard & 1 & Full-size, USB or Bluetooth & Authors \\
+Mouse & 1 & USB or Bluetooth & Authors \\
+WiFi router & 1 & Dual-band 2.4/5GHz, portable & Authors \\
+Server laptop & 1 & Running Node.js backend & Authors \\
+Power strips & 2 & 4+ outlets each, surge protected & Authors \\
+Extension cords & 2 & 3m minimum length & Authors \\
+\midrule
+Tables & 2 & Standard conference tables & Venue \\
+Chairs & 2--3 & Adjustable height & Venue \\
+Power outlets & 2 & Standard Singapore (Type G) & Venue \\
+WiFi (backup) & --- & Conference network access & Venue \\
+\bottomrule
+\end{tabular}
+\caption{Complete equipment list}
+\end{table}
+
+\subsection{Recommended Conference Configuration}
+
+For optimal attendee throughput at DIS 2026, we recommend deploying \textbf{2 parallel demo units}:
+
+\begin{itemize}[leftmargin=*]
+    \item 2 tablets with protective cases and charging cables
+    \item 2 laptops for Officer stations (pre-configured)
+    \item 1 dedicated server machine (can serve both units)
+    \item 1 portable WiFi router creating dedicated ``Spectrum-Demo'' network
+    \item Backup devices: 1 additional tablet, 1 additional laptop
+\end{itemize}
+
+\textbf{Throughput estimate:} With 2 units running 20-minute sessions, approximately 6 participant pairs per hour.
+
+
+%% ============================================================
+\section{Software and Network Configuration}
+%% ============================================================
+
+\subsection{Server Requirements}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Component} & \textbf{Version/Specification} \\
+\midrule
+Node.js & v18.0+ LTS \\
+npm & v9.0+ \\
+Database & PostgreSQL 14+ (or SQLite for portable mode) \\
+Operating System & macOS 12+, Ubuntu 22.04+, or Windows 11 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Network Configuration}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Configuration} \\
+\midrule
+Network SSID & Spectrum-Demo (dedicated network) \\
+Security & WPA2-Personal \\
+Server IP & 192.168.1.100 (static) \\
+HTTP Port & 3000 \\
+WebSocket Port & 3001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{External Dependencies}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Anthropic Claude API:} Used for generating contextual clarification suggestions. Requires API key with sufficient rate limits.
+    \item \textbf{Offline fallback:} System includes pre-generated suggestion bank for operation without internet connectivity.
+\end{itemize}
+
+
+%% ============================================================
+\section{Risk Assessment and Management}
+%% ============================================================
+
+\subsection{Privacy Risks}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}p{3.5cm}p{2cm}p{6cm}@{}}
+\toprule
+\textbf{Risk} & \textbf{Severity} & \textbf{Mitigation} \\
+\midrule
+Participant data exposure & Medium & All conversation data is ephemeral by default; held in memory only and discarded at session end \\
+\addlinespace
+Unintended disclosure & Low & Scenario uses fictional address change; no real personal data requested \\
+\addlinespace
+AI service data retention & Low & Claude API configured for zero data retention; messages not used for training \\
+\addlinespace
+Observer viewing & Low & Station positioning provides visual privacy; participants can request partition \\
+\bottomrule
+\end{tabular}
+\caption{Privacy risk assessment}
+\end{table}
+
+\subsection{Technical Risks}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}p{3.5cm}p{2cm}p{6cm}@{}}
+\toprule
+\textbf{Risk} & \textbf{Severity} & \textbf{Mitigation} \\
+\midrule
+Network failure & Medium & Dedicated WiFi network; backup connection via conference WiFi; offline mode available \\
+\addlinespace
+Device failure & Medium & Backup devices on standby; hot-swap capability tested \\
+\addlinespace
+API rate limiting & Low & Pre-generated suggestion fallback; request batching implemented \\
+\addlinespace
+Power interruption & Low & Laptops on battery; tablets charged to 80\%+ before sessions \\
+\bottomrule
+\end{tabular}
+\caption{Technical risk assessment}
+\end{table}
+
+\subsection{Participant Safety and Comfort}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}p{3.5cm}p{2cm}p{6cm}@{}}
+\toprule
+\textbf{Risk} & \textbf{Severity} & \textbf{Mitigation} \\
+\midrule
+Emotional discomfort (role-play) & Medium & Clear framing that this is a design exploration; participants can exit at any time; facilitator present throughout \\
+\addlinespace
+Accessibility barriers & Medium & Multiple input modes available; font sizes adjustable; audio descriptions provided on request \\
+\addlinespace
+Time pressure stress & Low & Timer is visible but scenarios do not penalize slow completion; participants set own pace \\
+\bottomrule
+\end{tabular}
+\caption{Participant safety assessment}
+\end{table}
+
+\subsection{Informed Consent Protocol}
+
+Before participating, attendees will:
+\begin{enumerate}[leftmargin=*]
+    \item Receive a brief verbal overview of the experience (1 minute)
+    \item Read a posted information sheet explaining:
+    \begin{itemize}
+        \item Purpose of the demonstration
+        \item What data is collected (none by default)
+        \item Their right to withdraw at any time
+        \item Contact information for questions
+    \end{itemize}
+    \item Verbally confirm they understand and wish to participate
+    \item For optional log-saving feature: additional on-screen consent with clear decline option
+\end{enumerate}
+
+
+%% ============================================================
+\section{Setup and Teardown Procedures}
+%% ============================================================
+
+\subsection{Pre-Conference Setup (Day Before)}
+
+\begin{enumerate}[leftmargin=*]
+    \item Configure dedicated WiFi network
+    \item Install and test server software
+    \item Load demo scenarios and seed data
+    \item Pair all devices to network
+    \item Run full end-to-end test with both stations
+    \item Charge all devices to 100\%
+\end{enumerate}
+
+\subsection{Daily Setup Checklist (30 minutes)}
+
+\begin{enumerate}[leftmargin=*]
+    \item[$\square$] Power on server and verify services running
+    \item[$\square$] Connect all devices to Spectrum-Demo network
+    \item[$\square$] Open station interfaces in browsers
+    \item[$\square$] Test message flow between Client and Officer
+    \item[$\square$] Verify AI clarification suggestions generating
+    \item[$\square$] Reset sessions to clear test data
+    \item[$\square$] Position scenario cards and reflection prompts
+    \item[$\square$] Confirm backup devices ready
+    \item[$\square$] Brief facilitators on day's schedule
+\end{enumerate}
+
+\subsection{Session Reset Protocol (2 minutes between participants)}
+
+\begin{enumerate}[leftmargin=*]
+    \item Clear current session from both interfaces
+    \item Reset timer display
+    \item Return scenario cards to starting positions
+    \item Quick visual check of all displays
+    \item Welcome next participant pair
+\end{enumerate}
+
+\subsection{End-of-Day Teardown (15 minutes)}
+
+\begin{enumerate}[leftmargin=*]
+    \item Export any research logs (if collected with consent)
+    \item Clear all session data
+    \item Shut down server gracefully
+    \item Power off and secure all devices
+    \item Charge devices overnight
+    \item Secure equipment
+\end{enumerate}
+
+
+%% ============================================================
+\section{Facilitator Guide}
+%% ============================================================
+
+\subsection{Facilitator Responsibilities}
+
+\begin{itemize}[leftmargin=*]
+    \item Welcome participants and provide brief orientation
+    \item Play opposite role if participants arrive solo (Client or Officer as needed)
+    \item Monitor for technical issues and participant comfort
+    \item Guide reflection discussion at Station 3
+    \item Reset stations between sessions
+\end{itemize}
+
+\subsection{Suggested Facilitator Script}
+
+\textbf{Welcome (1 minute):}
+\begin{quote}
+``Welcome to Spectrum. This is a 15--20 minute experience where you'll inhabit both sides of a government service encounter—first as a client who prefers not to speak, then as a service officer working under time pressure. The goal isn't to complete tasks perfectly, but to notice how the interface shapes what you can say and do. You can stop at any time. Ready to begin?''
+\end{quote}
+
+\textbf{Transition to Officer Role:}
+\begin{quote}
+``Now you'll switch perspectives. As an officer, you'll receive messages from a client—but they may be incomplete or ambiguous. The system will suggest clarification questions. Notice when you use them and how they shape the conversation.''
+\end{quote}
+
+\textbf{Reflection Prompts:}
+\begin{quote}
+``Take a moment to compare your two experiences. [Gesture to posted prompts.] These questions don't have right answers—they're meant to surface the design tensions you just experienced.''
+\end{quote}
+
+
+%% ============================================================
+\section{Contact Information}
+%% ============================================================
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Role} & \textbf{Contact} \\
+\midrule
+Primary author & Elise Teo, elise.teo@utoronto.ca \\
+On-site technical lead & [Available upon acceptance] \\
+Emergency contact & [Available upon acceptance] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{1cm}
+\hrule
+\vspace{0.5cm}
+\begin{center}
+\small\textit{This document accompanies the DIS 2026 Interactivity submission:\\``Spectrum: Experiencing Role Asymmetry in AI-Mediated Institutional Communication''}
+\end{center}
+
+\end{document}

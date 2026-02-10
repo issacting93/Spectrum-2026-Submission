@@ -1,0 +1,26 @@
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+
+# Node
+node_modules
+dist
+dist-ssr
+
+# OS
+.DS_Store
+
+# Editor
+.vscode
+.idea
+*.sw?
+
+# Claude Code
+.claude
+
+# Misc
+*.local

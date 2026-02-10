@@ -1,0 +1,1049 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+
+// --- Simulated data ---
+const WORD_BANK = {
+"Housing": ["Apply for flat", "Check eligibility", "Housing loan", "Address change", "Rental scheme"],
+"Identity": ["Reset password", "Update details", "New card", "Lost card", "Verify account"],
+"Finance": ["Check balance", "Apply for aid", "Payment issue", "Refund request", "Fee waiver"],
+};
+
+const SCRIPTS = {
+"Favourites": [
+{ text: "Hello, I need help with something.", icon: "👋" },
+{ text: "Can you explain this to me?", icon: "❓" },
+],
+"Greeting": [
+{ text: "Good morning, nice to meet you.", icon: "🌅" },
+{ text: "Hello, I'm here for an appointment.", icon: "📅" },
+],
+"Request": [
+{ text: "I need help with my application.", icon: "📝" },
+{ text: "I want to check my account status.", icon: "🔍" },
+{ text: "Can you help me update my address?", icon: "🏠" },
+],
+"Response": [
+{ text: "Yes, that's correct.", icon: "✅" },
+{ text: "No, that's not what I mean.", icon: "❌" },
+{ text: "I'm not sure, can you explain?", icon: "🤔" },
+],
+};
+
+const QUICK_ACTIONS = [
+{ text: "Yes", icon: "👍" },
+{ text: "No", icon: "👎" },
+{ text: "Wait", icon: "✋" },
+{ text: "What do you mean?", icon: "🤔" },
+{ text: "Thank you", icon: "😊" },
+{ text: "That will be all", icon: "✅" },
+];
+
+const OFFICER_RESOURCES = [
+{
+title: "Housing Assistance Program",
+original: "First-time applicants meeting the income ceiling of $14,000/month for families may apply for the Enhanced
+Housing Grant (EHG) of up to $80,000. Couples comprising a first-timer and second-timer may qualify for an EHG (Singles)
+of up to $40,000. Applicants must first qualify for the CPF Housing Grant for resale flats before applying for the
+EHG.",
+simplified: "If you're buying your first home, you may get up to $80,000 in grants. Couples where one person owned a
+home before may get up to $40,000. You need to qualify for the basic housing grant first.",
+},
+{
+title: "Identity Verification Process",
+original: "Multi-factor authentication requires presentation of a government-issued photo identification document in
+conjunction with biometric verification via fingerprint or facial recognition technology, followed by a one-time
+password transmitted to the registered mobile device.",
+simplified: "To verify who you are, you'll need: your ID card, your fingerprint or face scan, and a code sent to your
+phone.",
+},
+];
+
+const AI_CLARIFICATIONS = {
+"address change new place": [
+"Are you updating your registered address to a new residence?",
+"Would you like help with the address change form?",
+"Is this for your mailing address or residential address?",
+],
+"help housing": [
+"Are you looking to apply for a new flat or inquiring about an existing application?",
+"Would you like information about housing grants and eligibility?",
+"Are you experiencing an issue with your current housing arrangement?",
+],
+"default": [
+"Could you tell me more about what you need help with?",
+"Are you inquiring about an existing case or starting a new request?",
+"Would you like me to look up specific information for you?",
+],
+};
+
+// --- Scenario ---
+const DEMO_SCENARIO = {
+title: "Housing Assistance Inquiry",
+clientBrief: "You recently moved to a new address and need to update your records. You also want to ask about housing
+assistance programs you might be eligible for.",
+officerBrief: "A client needs help with address-related services. Use your tools to understand their needs and provide
+appropriate assistance.",
+};
+
+// --- Utility ---
+const timestamp = () => {
+const d = new Date();
+return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+};
+
+// ============================================================
+// CLIENT INTERFACE
+// ============================================================
+function ClientStation({ messages, onSend, isConnected }) {
+const [inputMode, setInputMode] = useState("wordbank"); // wordbank | scripts | text | quick
+const [activeCategory, setActiveCategory] = useState(Object.keys(WORD_BANK)[0]);
+const [activeScriptCat, setActiveScriptCat] = useState("Favourites");
+const [composedText, setComposedText] = useState("");
+const [textInput, setTextInput] = useState("");
+const messagesEndRef = useRef(null);
+
+useEffect(() => {
+messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+}, [messages]);
+
+const handleSendComposed = () => {
+if (composedText.trim()) {
+onSend(composedText.trim(), "composed");
+setComposedText("");
+}
+};
+
+const handleSendText = () => {
+if (textInput.trim()) {
+onSend(textInput.trim(), "typed");
+setTextInput("");
+}
+};
+
+const handleWordTap = (word) => {
+setComposedText(prev => prev ? prev + " " + word : word);
+};
+
+const handleScriptTap = (script) => {
+onSend(script.text, "script");
+};
+
+const handleQuickAction = (action) => {
+onSend(action.text, "quick");
+};
+
+return (
+<div style={{ display: "flex" , flexDirection: "column" , height: "100%" , background: "#FAFAFA" ,
+    fontFamily: "'DM Sans', sans-serif" , }}>
+    {/* Header */}
+    <div style={{ background: "linear-gradient(135deg, #5B4FC4 0%, #7B6FD4 100%)" , color: "white" ,
+        padding: "14px 18px" , display: "flex" , justifyContent: "space-between" , alignItems: "center" ,
+        boxShadow: "0 2px 12px rgba(91,79,196,0.3)" , }}>
+        <div>
+            <div style={{ fontSize: 11, opacity: 0.7, letterSpacing: "0.05em" , textTransform: "uppercase" }}>Service
+                Officer</div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>Agent #{Math.floor(Math.random() * 900 + 100)}</div>
+        </div>
+        <div style={{ width: 8, height: 8, borderRadius: "50%" , background: isConnected ? "#6FE89F" : "#FF6B6B" ,
+            boxShadow: isConnected ? "0 0 8px rgba(111,232,159,0.6)" : "none" , }} />
+    </div>
+
+    {/* Messages */}
+    <div style={{ flex: 1, overflowY: "auto" , padding: "16px" , display: "flex" , flexDirection: "column" , gap: 10,
+        }}>
+        {messages.length === 0 && (
+        <div style={{ textAlign: "center" , color: "#999" , fontSize: 13, padding: "40px 20px" , lineHeight: 1.6, }}>
+            <div style={{ fontSize: 28, marginBottom: 12 }}>💬</div>
+            Use the keyboard below to compose your message
+        </div>
+        )}
+        {messages.map((msg, i) => (
+        <div key={i} style={{ alignSelf: msg.sender==="client" ? "flex-end" : "flex-start" , maxWidth: "78%" , }}>
+            <div style={{ padding: "10px 14px" , borderRadius: msg.sender==="client" ? "16px 16px 4px 16px"
+                : "16px 16px 16px 4px" , background: msg.sender==="client" ? "#5B4FC4" : "white" , color:
+                msg.sender==="client" ? "white" : "#1a1a2e" , fontSize: 14, lineHeight: 1.5, boxShadow:
+                msg.sender==="client" ? "0 2px 8px rgba(91,79,196,0.25)" : "0 1px 4px rgba(0,0,0,0.08)" , }}>
+                {msg.text}
+            </div>
+            <div style={{ fontSize: 10, color: "#999" , marginTop: 3, textAlign: msg.sender==="client" ? "right"
+                : "left" , paddingLeft: 4, paddingRight: 4, }}>
+                {msg.time}
+                {msg.sender === "client" && msg.method && (
+                <span style={{ marginLeft: 6, opacity: 0.7 }}>
+                    via {msg.method}
+                </span>
+                )}
+            </div>
+        </div>
+        ))}
+        <div ref={messagesEndRef} />
+    </div>
+
+    {/* Compose bar */}
+    {composedText && (
+    <div style={{ padding: "8px 16px" , background: "#F0EEFF" , display: "flex" , alignItems: "center" , gap: 8,
+        borderTop: "1px solid #E0DCFF" , }}>
+        <div style={{ flex: 1, fontSize: 13, color: "#5B4FC4" }}>{composedText}</div>
+        <button onClick={()=> setComposedText("")}
+            style={{ background: "none", border: "none", color: "#999", cursor: "pointer", fontSize: 16 }}>✕</button>
+        <button onClick={handleSendComposed} style={{ background: "#5B4FC4" , color: "white" , border: "none" ,
+            borderRadius: 20, padding: "6px 16px" , fontSize: 12, fontWeight: 600, cursor: "pointer" , }}>Send</button>
+    </div>
+    )}
+
+    {/* Input Mode Selector */}
+    <div style={{ display: "flex" , borderTop: "1px solid #eee" , background: "white" , }}>
+        <div style={{ padding: "8px 12px" , cursor: "pointer" , fontSize: 18, borderRight: "1px solid #eee" ,
+            background: inputMode==="quick" ? "#F0EEFF" : "transparent" , }} onClick={()=> setInputMode(inputMode ===
+            "quick" ? "wordbank" : "quick")}>
+            ✋
+        </div>
+        <div style={{ flex: 1, display: "flex" }}>
+            {inputMode === "text" ? (
+            <div style={{ display: "flex" , flex: 1, padding: "6px 10px" , gap: 6, alignItems: "center" }}>
+                <input value={textInput} onChange={e=> setTextInput(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && handleSendText()}
+                placeholder="Type a message..."
+                style={{
+                flex: 1, border: "1px solid #ddd", borderRadius: 20,
+                padding: "8px 14px", fontSize: 13, outline: "none",
+                }}
+                />
+                <button onClick={handleSendText} style={{ background: "#5B4FC4" , color: "white" , border: "none" ,
+                    borderRadius: "50%" , width: 32, height: 32, cursor: "pointer" , fontSize: 14, display: "flex" ,
+                    alignItems: "center" , justifyContent: "center" , }}>➤</button>
+            </div>
+            ) : (
+            <div style={{ display: "flex" , flex: 1 }}>
+                <button onClick={()=> setInputMode("wordbank")}
+                    style={{
+                    flex: 1, padding: "10px", border: "none", cursor: "pointer",
+                    fontSize: 12, fontWeight: inputMode === "wordbank" ? 700 : 400,
+                    color: inputMode === "wordbank" ? "#5B4FC4" : "#666",
+                    background: inputMode === "wordbank" ? "#F0EEFF" : "transparent",
+                    borderBottom: inputMode === "wordbank" ? "2px solid #5B4FC4" : "none",
+                    }}>Word Bank</button>
+                <button onClick={()=> setInputMode("scripts")}
+                    style={{
+                    flex: 1, padding: "10px", border: "none", cursor: "pointer",
+                    fontSize: 12, fontWeight: inputMode === "scripts" ? 700 : 400,
+                    color: inputMode === "scripts" ? "#5B4FC4" : "#666",
+                    background: inputMode === "scripts" ? "#F0EEFF" : "transparent",
+                    borderBottom: inputMode === "scripts" ? "2px solid #5B4FC4" : "none",
+                    }}>Scripts</button>
+            </div>
+            )}
+        </div>
+        <div style={{ padding: "8px 12px" , cursor: "pointer" , fontSize: 18, borderLeft: "1px solid #eee" , background:
+            inputMode==="text" ? "#F0EEFF" : "transparent" , }} onClick={()=> setInputMode(inputMode === "text" ?
+            "wordbank" : "text")}>
+            ⌨️
+        </div>
+    </div>
+
+    {/* Keyboard Area */}
+    <div style={{ height: 220, background: "white" , overflowY: "auto" , borderTop: "1px solid #eee" , }}>
+        {inputMode === "quick" && (
+        <div style={{ display: "grid" , gridTemplateColumns: "1fr 1fr" , gap: 8, padding: 12 }}>
+            {QUICK_ACTIONS.map((a, i) => (
+            <button key={i} onClick={()=> handleQuickAction(a)}
+                style={{
+                padding: "14px 10px", background: "white", border: "1px solid #E8E6F0",
+                borderRadius: 12, cursor: "pointer", display: "flex",
+                flexDirection: "column", alignItems: "center", gap: 4,
+                transition: "all 0.15s",
+                }}
+                onMouseOver={e => { e.currentTarget.style.background = "#F0EEFF"; e.currentTarget.style.borderColor =
+                "#5B4FC4"; }}
+                onMouseOut={e => { e.currentTarget.style.background = "white"; e.currentTarget.style.borderColor =
+                "#E8E6F0"; }}
+                >
+                <span style={{ fontSize: 22 }}>{a.icon}</span>
+                <span style={{ fontSize: 12, color: "#333" }}>{a.text}</span>
+            </button>
+            ))}
+        </div>
+        )}
+
+        {inputMode === "wordbank" && (
+        <div style={{ display: "flex" , height: "100%" }}>
+            <div style={{ width: 100, borderRight: "1px solid #eee" , overflowY: "auto" , paddingTop: 6 }}>
+                {Object.keys(WORD_BANK).map(cat => (
+                <div key={cat} onClick={()=> setActiveCategory(cat)}
+                    style={{
+                    padding: "10px 12px", fontSize: 12, cursor: "pointer",
+                    color: activeCategory === cat ? "#5B4FC4" : "#888",
+                    fontWeight: activeCategory === cat ? 700 : 400,
+                    background: activeCategory === cat ? "#F0EEFF" : "transparent",
+                    borderLeft: activeCategory === cat ? "3px solid #5B4FC4" : "3px solid transparent",
+                    }}>{cat}</div>
+                ))}
+            </div>
+            <div style={{ flex: 1, padding: 10, display: "flex" , flexDirection: "column" , gap: 6 }}>
+                {(WORD_BANK[activeCategory] || []).map((word, i) => (
+                <button key={i} onClick={()=> handleWordTap(word)}
+                    style={{
+                    padding: "10px 14px", background: "white",
+                    border: "1px solid #E8E6F0", borderRadius: 10,
+                    cursor: "pointer", textAlign: "left", fontSize: 13,
+                    transition: "all 0.15s",
+                    }}
+                    onMouseOver={e => { e.currentTarget.style.background = "#F0EEFF"; e.currentTarget.style.borderColor
+                    = "#5B4FC4"; }}
+                    onMouseOut={e => { e.currentTarget.style.background = "white"; e.currentTarget.style.borderColor =
+                    "#E8E6F0"; }}
+                    >{word}</button>
+                ))}
+            </div>
+        </div>
+        )}
+
+        {inputMode === "scripts" && (
+        <div style={{ display: "flex" , height: "100%" }}>
+            <div style={{ width: 100, borderRight: "1px solid #eee" , overflowY: "auto" , paddingTop: 6 }}>
+                {Object.keys(SCRIPTS).map(cat => (
+                <div key={cat} onClick={()=> setActiveScriptCat(cat)}
+                    style={{
+                    padding: "10px 12px", fontSize: 12, cursor: "pointer",
+                    color: activeScriptCat === cat ? "#5B4FC4" : "#888",
+                    fontWeight: activeScriptCat === cat ? 700 : 400,
+                    background: activeScriptCat === cat ? "#F0EEFF" : "transparent",
+                    borderLeft: activeScriptCat === cat ? "3px solid #5B4FC4" : "3px solid transparent",
+                    }}>{cat}</div>
+                ))}
+            </div>
+            <div style={{ flex: 1, padding: 10, display: "flex" , flexDirection: "column" , gap: 6 }}>
+                {(SCRIPTS[activeScriptCat] || []).map((s, i) => (
+                <button key={i} onClick={()=> handleScriptTap(s)}
+                    style={{
+                    padding: "10px 14px", background: "white",
+                    border: "1px solid #E8E6F0", borderRadius: 10,
+                    cursor: "pointer", textAlign: "left", fontSize: 13,
+                    display: "flex", alignItems: "center", gap: 10,
+                    transition: "all 0.15s",
+                    }}
+                    onMouseOver={e => { e.currentTarget.style.background = "#F0EEFF"; e.currentTarget.style.borderColor
+                    = "#5B4FC4"; }}
+                    onMouseOut={e => { e.currentTarget.style.background = "white"; e.currentTarget.style.borderColor =
+                    "#E8E6F0"; }}
+                    >
+                    <span style={{ fontSize: 20 }}>{s.icon}</span>
+                    <span>{s.text}</span>
+                </button>
+                ))}
+            </div>
+        </div>
+        )}
+
+        {inputMode === "text" && (
+        <div style={{ padding: 20, textAlign: "center" , color: "#aaa" , fontSize: 13, display: "flex" ,
+            alignItems: "center" , justifyContent: "center" , height: "100%" , }}>
+            Use the text field above to type freely
+        </div>
+        )}
+    </div>
+</div>
+);
+}
+
+// ============================================================
+// OFFICER INTERFACE
+// ============================================================
+function OfficerStation({ messages, onSend, isConnected, clientInfo }) {
+const [textInput, setTextInput] = useState("");
+const [sidebarTab, setSidebarTab] = useState("clarify"); // clarify | resources | details
+const [showSimplified, setShowSimplified] = useState({});
+const messagesEndRef = useRef(null);
+
+useEffect(() => {
+messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+}, [messages]);
+
+const lastClientMsg = [...messages].reverse().find(m => m.sender === "client");
+const clarifications = lastClientMsg
+? AI_CLARIFICATIONS[lastClientMsg.text.toLowerCase()] || AI_CLARIFICATIONS["default"]
+: AI_CLARIFICATIONS["default"];
+
+const handleSend = () => {
+if (textInput.trim()) {
+onSend(textInput.trim());
+setTextInput("");
+}
+};
+
+const handleClarificationClick = (text) => {
+setTextInput(text);
+};
+
+return (
+<div style={{ display: "flex" , height: "100%" , fontFamily: "'DM Sans', sans-serif" , background: "#F5F6FA" , }}>
+    {/* Main chat area */}
+    <div style={{ flex: 1, display: "flex" , flexDirection: "column" }}>
+        {/* Header */}
+        <div style={{ background: "linear-gradient(135deg, #3B6FE0 0%, #5A8AF2 100%)" , color: "white" ,
+            padding: "12px 18px" , display: "flex" , justifyContent: "space-between" , alignItems: "center" ,
+            boxShadow: "0 2px 12px rgba(59,111,224,0.3)" , }}>
+            <div>
+                <div style={{ fontSize: 11, opacity: 0.7, letterSpacing: "0.05em" , textTransform: "uppercase" }}>Client
+                </div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>{clientInfo.name}</div>
+            </div>
+            <div style={{ display: "flex" , alignItems: "center" , gap: 8 }}>
+                <div style={{ padding: "3px 10px" , background: "rgba(255,255,255,0.2)" , borderRadius: 12, fontSize:
+                    11, }}>Session Active</div>
+                <div style={{ width: 8, height: 8, borderRadius: "50%" , background: isConnected ? "#6FE89F" : "#FF6B6B"
+                    , }} />
+            </div>
+        </div>
+
+        {/* Messages */}
+        <div style={{ flex: 1, overflowY: "auto" , padding: "16px" , display: "flex" , flexDirection: "column" , gap:
+            10, }}>
+            {messages.map((msg, i) => (
+            <div key={i} style={{ alignSelf: msg.sender==="officer" ? "flex-end" : "flex-start" , maxWidth: "75%" , }}>
+                <div style={{ padding: "10px 14px" , borderRadius: msg.sender==="officer" ? "14px 14px 4px 14px"
+                    : "14px 14px 14px 4px" , background: msg.sender==="officer" ? "#3B6FE0" : "white" , color:
+                    msg.sender==="officer" ? "white" : "#1a1a2e" , fontSize: 14, lineHeight: 1.5, boxShadow:
+                    msg.sender==="officer" ? "0 2px 8px rgba(59,111,224,0.25)" : "0 1px 4px rgba(0,0,0,0.08)" , }}>
+                    {msg.text}
+                </div>
+                <div style={{ fontSize: 10, color: "#999" , marginTop: 3, textAlign: msg.sender==="officer" ? "right"
+                    : "left" , }}>
+                    {msg.time}
+                    {msg.sender === "client" && msg.method && (
+                    <span style={{ marginLeft: 6, background: "#E8E6F0" , padding: "1px 6px" , borderRadius: 4,
+                        fontSize: 9, color: "#666" , }}>
+                        {msg.method}
+                    </span>
+                    )}
+                </div>
+            </div>
+            ))}
+            <div ref={messagesEndRef} />
+        </div>
+
+        {/* Input */}
+        <div style={{ padding: "10px 14px" , background: "white" , borderTop: "1px solid #E8E6F0" , display: "flex" ,
+            gap: 8, alignItems: "center" , }}>
+            <input value={textInput} onChange={e=> setTextInput(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && handleSend()}
+            placeholder="Type your response..."
+            style={{
+            flex: 1, border: "1px solid #ddd", borderRadius: 8,
+            padding: "10px 14px", fontSize: 14, outline: "none",
+            fontFamily: "inherit",
+            }}
+            />
+            <button onClick={handleSend} style={{ background: "#3B6FE0" , color: "white" , border: "none" ,
+                borderRadius: 8, padding: "10px 20px" , fontSize: 13, fontWeight: 600, cursor: "pointer" ,
+                }}>Send</button>
+        </div>
+    </div>
+
+    {/* Sidebar */}
+    <div style={{ width: 260, borderLeft: "1px solid #E0E4EC" , background: "white" , display: "flex" ,
+        flexDirection: "column" , }}>
+        {/* Sidebar tabs */}
+        <div style={{ display: "flex" , borderBottom: "1px solid #E0E4EC" }}>
+            {[
+            { key: "clarify", icon: "❓", label: "AI Assist" },
+            { key: "resources", icon: "📋", label: "Resources" },
+            { key: "details", icon: "👤", label: "Client" },
+            ].map(tab => (
+            <button key={tab.key} onClick={()=> setSidebarTab(tab.key)}
+                style={{
+                flex: 1, padding: "10px 4px", border: "none", cursor: "pointer",
+                background: sidebarTab === tab.key ? "#EBF0FF" : "transparent",
+                borderBottom: sidebarTab === tab.key ? "2px solid #3B6FE0" : "2px solid transparent",
+                display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
+                fontSize: 10, color: sidebarTab === tab.key ? "#3B6FE0" : "#999",
+                fontWeight: sidebarTab === tab.key ? 600 : 400,
+                }}>
+                <span style={{ fontSize: 16 }}>{tab.icon}</span>
+                {tab.label}
+            </button>
+            ))}
+        </div>
+
+        {/* Sidebar content */}
+        <div style={{ flex: 1, overflowY: "auto" , padding: 12 }}>
+            {sidebarTab === "clarify" && (
+            <div>
+                <div style={{ fontSize: 11, color: "#999" , marginBottom: 10, textTransform: "uppercase" ,
+                    letterSpacing: "0.05em" }}>
+                    Suggested Clarifications
+                </div>
+                <div style={{ fontSize: 11, color: "#666" , marginBottom: 12, padding: "8px 10px" ,
+                    background: "#F8F9FB" , borderRadius: 8, borderLeft: "3px solid #3B6FE0" , }}>
+                    AI-generated questions based on client's last message
+                </div>
+                {clarifications.map((q, i) => (
+                <button key={i} onClick={()=> handleClarificationClick(q)}
+                    style={{
+                    display: "block", width: "100%", textAlign: "left",
+                    padding: "10px 12px", marginBottom: 8,
+                    background: "#F8F9FB", border: "1px solid #E8E6F0",
+                    borderRadius: 8, cursor: "pointer", fontSize: 12,
+                    lineHeight: 1.5, color: "#333", transition: "all 0.15s",
+                    }}
+                    onMouseOver={e => { e.currentTarget.style.background = "#EBF0FF"; e.currentTarget.style.borderColor
+                    = "#3B6FE0"; }}
+                    onMouseOut={e => { e.currentTarget.style.background = "#F8F9FB"; e.currentTarget.style.borderColor =
+                    "#E8E6F0"; }}
+                    >
+                    <span style={{ color: "#3B6FE0" , marginRight: 4 }}>→</span> {q}
+                </button>
+                ))}
+            </div>
+            )}
+
+            {sidebarTab === "resources" && (
+            <div>
+                <div style={{ fontSize: 11, color: "#999" , marginBottom: 10, textTransform: "uppercase" ,
+                    letterSpacing: "0.05em" }}>
+                    Service Resources
+                </div>
+                {OFFICER_RESOURCES.map((r, i) => (
+                <div key={i} style={{ marginBottom: 14, padding: 12, background: "#F8F9FB" , borderRadius: 8,
+                    border: "1px solid #E8E6F0" , }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: "#1a1a2e" }}>{r.title}</div>
+                    <div style={{ fontSize: 11, lineHeight: 1.6, color: "#555" }}>
+                        {showSimplified[i] ? r.simplified : r.original}
+                    </div>
+                    <div style={{ display: "flex" , gap: 6, marginTop: 10 }}>
+                        <button onClick={()=> setShowSimplified(prev => ({ ...prev, [i]: !prev[i] }))}
+                            style={{
+                            background: "#EBF0FF", border: "none", borderRadius: 6,
+                            padding: "4px 10px", fontSize: 10, color: "#3B6FE0",
+                            cursor: "pointer", fontWeight: 600,
+                            }}>
+                            {showSimplified[i] ? "← Original" : "⚡ Simplify"}
+                        </button>
+                        <button onClick={()=> setTextInput(showSimplified[i] ? r.simplified : r.original)}
+                            style={{
+                            background: "#E8E6F0", border: "none", borderRadius: 6,
+                            padding: "4px 10px", fontSize: 10, color: "#666",
+                            cursor: "pointer",
+                            }}>
+                            📋 Copy to chat
+                        </button>
+                    </div>
+                </div>
+                ))}
+            </div>
+            )}
+
+            {sidebarTab === "details" && (
+            <div>
+                <div style={{ fontSize: 11, color: "#999" , marginBottom: 10, textTransform: "uppercase" ,
+                    letterSpacing: "0.05em" }}>
+                    Client Information
+                </div>
+                <div style={{ padding: 14, background: "#F8F9FB" , borderRadius: 8, border: "1px solid #E8E6F0" , }}>
+                    {Object.entries(clientInfo).map(([key, val]) => (
+                    <div key={key} style={{ marginBottom: 10 }}>
+                        <div style={{ fontSize: 10, color: "#999" , textTransform: "uppercase" , letterSpacing: "0.04em"
+                            }}>{key}</div>
+                        <div style={{ fontSize: 13, color: "#1a1a2e" , fontWeight: 500 }}>{val}</div>
+                    </div>
+                    ))}
+                </div>
+            </div>
+            )}
+        </div>
+    </div>
+</div>
+);
+}
+
+// ============================================================
+// REFLECTION STATION
+// ============================================================
+function ReflectionStation({ conversationLog }) {
+const [revealStage, setRevealStage] = useState(0);
+
+const clientMsgs = conversationLog.filter(m => m.sender === "client");
+const officerMsgs = conversationLog.filter(m => m.sender === "officer");
+const scriptMsgs = clientMsgs.filter(m => m.method === "script" || m.method === "quick");
+const composedMsgs = clientMsgs.filter(m => m.method === "composed");
+const typedMsgs = clientMsgs.filter(m => m.method === "typed");
+
+const stages = [
+{
+title: "The Conversation",
+subtitle: "What both participants saw",
+},
+{
+title: "The Client's Constraints",
+subtitle: "How messages were actually composed",
+},
+{
+title: "The Officer's Advantages",
+subtitle: "What only the officer could see",
+},
+{
+title: "The Asymmetry",
+subtitle: "Who had power in this conversation?",
+},
+];
+
+return (
+<div style={{ height: "100%" , display: "flex" , flexDirection: "column" , background: "#0D0D1A" ,
+    fontFamily: "'Instrument Serif', 'Georgia', serif" , color: "#E8E6F0" , }}>
+    {/* Header */}
+    <div style={{ padding: "28px 32px 20px" , borderBottom: "1px solid rgba(255,255,255,0.06)" , }}>
+        <div style={{ fontSize: 10, letterSpacing: "0.2em" , textTransform: "uppercase" , color: "#F0886C" ,
+            marginBottom: 6, fontFamily: "'DM Sans', sans-serif" , }}>
+            Reflection · Stage {revealStage + 1} of {stages.length}
+        </div>
+        <h2 style={{ fontSize: 28, fontWeight: 400, margin: 0, lineHeight: 1.2, color: "white" , }}>
+            {stages[revealStage].title}
+        </h2>
+        <p style={{ fontSize: 14, color: "rgba(255,255,255,0.5)" , margin: "6px 0 0" ,
+            fontFamily: "'DM Sans', sans-serif" , }}>
+            {stages[revealStage].subtitle}
+        </p>
+    </div>
+
+    {/* Content */}
+    <div style={{ flex: 1, overflowY: "auto" , padding: "24px 32px" }}>
+        {revealStage === 0 && (
+        <div>
+            {conversationLog.length === 0 ? (
+            <div style={{ textAlign: "center" , padding: "60px 20px" , color: "rgba(255,255,255,0.3)" ,
+                fontFamily: "'DM Sans', sans-serif" , fontSize: 14, }}>
+                <div style={{ fontSize: 40, marginBottom: 16 }}>🪞</div>
+                Complete a conversation in the Client and Officer stations to see the reflection analysis.
+                <br /><br />
+                <span style={{ fontSize: 12 }}>The reflection will reveal what each participant could and couldn't
+                    see.</span>
+            </div>
+            ) : (
+            <div style={{ display: "flex" , flexDirection: "column" , gap: 12 }}>
+                {conversationLog.map((msg, i) => (
+                <div key={i} style={{ display: "flex" , gap: 12, flexDirection: msg.sender==="officer" ? "row-reverse"
+                    : "row" , }}>
+                    <div style={{ width: 32, height: 32, borderRadius: "50%" , background: msg.sender==="client"
+                        ? "#5B4FC4" : "#3B6FE0" , display: "flex" , alignItems: "center" , justifyContent: "center" ,
+                        fontSize: 14, flexShrink: 0, }}>
+                        {msg.sender === "client" ? "C" : "O"}
+                    </div>
+                    <div style={{ padding: "10px 16px" , background: "rgba(255,255,255,0.05)" , borderRadius: 12,
+                        maxWidth: "70%" , fontSize: 14, fontFamily: "'DM Sans', sans-serif" , lineHeight: 1.6, }}>
+                        {msg.text}
+                    </div>
+                </div>
+                ))}
+            </div>
+            )}
+        </div>
+        )}
+
+        {revealStage === 1 && (
+        <div>
+            <div style={{ padding: 20, background: "rgba(91,79,196,0.1)" , borderRadius: 12,
+                border: "1px solid rgba(91,79,196,0.2)" , marginBottom: 20, fontFamily: "'DM Sans', sans-serif" , }}>
+                <div style={{ fontSize: 13, color: "#B8B0E0" , marginBottom: 12 }}>
+                    The Client had to communicate through:
+                </div>
+                <div style={{ display: "grid" , gridTemplateColumns: "1fr 1fr 1fr" , gap: 12 }}>
+                    <div style={{ textAlign: "center" }}>
+                        <div style={{ fontSize: 28, fontWeight: 400, color: "white" ,
+                            fontFamily: "'Instrument Serif', serif" }}>
+                            {scriptMsgs.length}
+                        </div>
+                        <div style={{ fontSize: 11, color: "#888" }}>Pre-written scripts</div>
+                    </div>
+                    <div style={{ textAlign: "center" }}>
+                        <div style={{ fontSize: 28, fontWeight: 400, color: "white" ,
+                            fontFamily: "'Instrument Serif', serif" }}>
+                            {composedMsgs.length}
+                        </div>
+                        <div style={{ fontSize: 11, color: "#888" }}>Word bank compositions</div>
+                    </div>
+                    <div style={{ textAlign: "center" }}>
+                        <div style={{ fontSize: 28, fontWeight: 400, color: "white" ,
+                            fontFamily: "'Instrument Serif', serif" }}>
+                            {typedMsgs.length}
+                        </div>
+                        <div style={{ fontSize: 11, color: "#888" }}>Free-typed messages</div>
+                    </div>
+                </div>
+            </div>
+
+            <div style={{ fontSize: 15, lineHeight: 1.8, color: "rgba(255,255,255,0.7)" ,
+                fontFamily: "'DM Sans', sans-serif" , }}>
+                {clientMsgs.length > 0 ? (
+                <>
+                    The client's messages were not spontaneous expressions — they were assembled
+                    from constrained options. {scriptMsgs.length > 0 && `${scriptMsgs.length} message(s) came from
+                    pre-written scripts that limit expression to anticipated scenarios.`}
+                    {composedMsgs.length > 0 && ` ${composedMsgs.length} message(s) were composed by tapping
+                    individual words from a categorized word bank.`}
+                    {typedMsgs.length > 0 && ` Only ${typedMsgs.length} message(s) were freely typed.`}
+                </>
+                ) : (
+                "Send some messages in the Client station to see how input methods constrain expression."
+                )}
+            </div>
+
+            {clientMsgs.length > 0 && (
+            <div style={{ marginTop: 24 }}>
+                <div style={{ fontSize: 11, color: "#F0886C" , textTransform: "uppercase" , letterSpacing: "0.15em" ,
+                    marginBottom: 12, fontFamily: "'DM Sans', sans-serif" }}>
+                    Message Composition Methods
+                </div>
+                {clientMsgs.map((msg, i) => (
+                <div key={i} style={{ display: "flex" , gap: 12, alignItems: "flex-start" , marginBottom: 10,
+                    padding: "10px 14px" , background: "rgba(255,255,255,0.03)" , borderRadius: 8, borderLeft: `3px
+                    solid ${ msg.method==="typed" ? "#6FE89F" : msg.method==="composed" ? "#F0C86C" : "#F0886C" }`, }}>
+                    <div style={{ fontSize: 9, padding: "2px 8px" , borderRadius: 4, background: msg.method==="typed"
+                        ? "rgba(111,232,159,0.15)" : msg.method==="composed" ? "rgba(240,200,108,0.15)"
+                        : "rgba(240,136,108,0.15)" , color: msg.method==="typed" ? "#6FE89F" : msg.method==="composed"
+                        ? "#F0C86C" : "#F0886C" , textTransform: "uppercase" , letterSpacing: "0.1em" , flexShrink: 0,
+                        fontFamily: "'DM Sans', sans-serif" , }}>
+                        {msg.method}
+                    </div>
+                    <div style={{ fontSize: 13, color: "rgba(255,255,255,0.7)" , fontFamily: "'DM Sans', sans-serif" }}>
+                        "{msg.text}"
+                    </div>
+                </div>
+                ))}
+            </div>
+            )}
+        </div>
+        )}
+
+        {revealStage === 2 && (
+        <div style={{ fontFamily: "'DM Sans', sans-serif" }}>
+            <div style={{ padding: 20, background: "rgba(59,111,224,0.1)" , borderRadius: 12,
+                border: "1px solid rgba(59,111,224,0.2)" , marginBottom: 20, }}>
+                <div style={{ fontSize: 13, color: "#8AADFF" , marginBottom: 8 }}>
+                    The Officer had access to tools the Client never saw:
+                </div>
+            </div>
+
+            <div style={{ display: "flex" , flexDirection: "column" , gap: 16 }}>
+                <div style={{ padding: 16, background: "rgba(255,255,255,0.03)" , borderRadius: 10,
+                    border: "1px solid rgba(255,255,255,0.06)" , }}>
+                    <div style={{ display: "flex" , alignItems: "center" , gap: 8, marginBottom: 8 }}>
+                        <span style={{ fontSize: 18 }}>🤖</span>
+                        <span style={{ fontSize: 14, fontWeight: 600, color: "white" }}>AI Clarification Engine</span>
+                    </div>
+                    <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)" , lineHeight: 1.6 }}>
+                        Every ambiguous client message triggered AI-generated interpretation
+                        suggestions. The officer could select from pre-formulated clarification questions
+                        — framing the client's intent before the client could clarify for themselves.
+                    </div>
+                </div>
+
+                <div style={{ padding: 16, background: "rgba(255,255,255,0.03)" , borderRadius: 10,
+                    border: "1px solid rgba(255,255,255,0.06)" , }}>
+                    <div style={{ display: "flex" , alignItems: "center" , gap: 8, marginBottom: 8 }}>
+                        <span style={{ fontSize: 18 }}>📚</span>
+                        <span style={{ fontSize: 14, fontWeight: 600, color: "white" }}>Institutional Knowledge
+                            Base</span>
+                    </div>
+                    <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)" , lineHeight: 1.6 }}>
+                        Officers had searchable access to policy documents, with AI-powered
+                        simplification. They controlled what information to share and how to frame it.
+                    </div>
+                </div>
+
+                <div style={{ padding: 16, background: "rgba(255,255,255,0.03)" , borderRadius: 10,
+                    border: "1px solid rgba(255,255,255,0.06)" , }}>
+                    <div style={{ display: "flex" , alignItems: "center" , gap: 8, marginBottom: 8 }}>
+                        <span style={{ fontSize: 18 }}>👤</span>
+                        <span style={{ fontSize: 14, fontWeight: 600, color: "white" }}>Client Profile Data</span>
+                    </div>
+                    <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)" , lineHeight: 1.6 }}>
+                        The officer could see the client's name, demographics, and service
+                        history — information the client didn't choose to share in this conversation.
+                    </div>
+                </div>
+            </div>
+        </div>
+        )}
+
+        {revealStage === 3 && (
+        <div style={{ fontFamily: "'DM Sans', sans-serif" }}>
+            <div style={{ display: "grid" , gridTemplateColumns: "1fr 1fr" , gap: 20, marginBottom: 28, }}>
+                <div style={{ padding: 20, borderRadius: 12, background: "rgba(91,79,196,0.1)" ,
+                    border: "1px solid rgba(91,79,196,0.2)" , }}>
+                    <div style={{ fontSize: 10, color: "#B8B0E0" , textTransform: "uppercase" , letterSpacing: "0.15em"
+                        , marginBottom: 8 }}>
+                        Client Could
+                    </div>
+                    <div style={{ fontSize: 13, color: "rgba(255,255,255,0.7)" , lineHeight: 1.8 }}>
+                        Tap pre-set words<br />
+                        Use scripted phrases<br />
+                        Type freely (slowly)<br />
+                        Use quick actions<br />
+                    </div>
+                </div>
+                <div style={{ padding: 20, borderRadius: 12, background: "rgba(59,111,224,0.1)" ,
+                    border: "1px solid rgba(59,111,224,0.2)" , }}>
+                    <div style={{ fontSize: 10, color: "#8AADFF" , textTransform: "uppercase" , letterSpacing: "0.15em"
+                        , marginBottom: 8 }}>
+                        Officer Could
+                    </div>
+                    <div style={{ fontSize: 13, color: "rgba(255,255,255,0.7)" , lineHeight: 1.8 }}>
+                        Type freely (fast)<br />
+                        Use AI to interpret client<br />
+                        Search policy databases<br />
+                        Access client's personal data<br />
+                        Simplify language with AI<br />
+                        Control conversation logging<br />
+                    </div>
+                </div>
+            </div>
+
+            <div style={{ padding: 24, borderRadius: 12,
+                background: "linear-gradient(135deg, rgba(240,136,108,0.08) 0%, rgba(240,200,108,0.08) 100%)" ,
+                border: "1px solid rgba(240,136,108,0.15)" , }}>
+                <div style={{ fontSize: 20, lineHeight: 1.6, color: "white" , fontFamily: "'Instrument Serif', serif" ,
+                    fontWeight: 400, }}>
+                    "AI tools in institutional settings don't just mediate communication — they redistribute agency.
+                    The officer's AI assistant interprets, simplifies, and suggests, while the client
+                    communicates through constrained menus designed by others."
+                </div>
+                <div style={{ fontSize: 11, color: "rgba(255,255,255,0.4)" , marginTop: 14, textTransform: "uppercase" ,
+                    letterSpacing: "0.1em" , }}>
+                    Reflect: Who benefits from AI mediation in service encounters?
+                </div>
+            </div>
+
+            <div style={{ marginTop: 24, padding: 16, borderRadius: 10, background: "rgba(255,255,255,0.03)" ,
+                border: "1px solid rgba(255,255,255,0.06)" , }}>
+                <div style={{ fontSize: 12, color: "#F0886C" , marginBottom: 8, fontWeight: 600 }}>
+                    Discussion Prompts
+                </div>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)" , lineHeight: 2 }}>
+                    → How did it feel to communicate through pre-set options?<br />
+                    → Did the AI suggestions accurately capture the client's intent?<br />
+                    → Who decided what words were available in the word bank?<br />
+                    → How might this system change if the client also had AI assistance?<br />
+                    → What does "accessible communication" mean when AI mediates both sides?
+                </div>
+            </div>
+        </div>
+        )}
+    </div>
+
+    {/* Navigation */}
+    <div style={{ padding: "16px 32px" , borderTop: "1px solid rgba(255,255,255,0.06)" , display: "flex" ,
+        justifyContent: "space-between" , alignItems: "center" , fontFamily: "'DM Sans', sans-serif" , }}>
+        <button onClick={()=> setRevealStage(Math.max(0, revealStage - 1))}
+            disabled={revealStage === 0}
+            style={{
+            background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
+            color: revealStage === 0 ? "rgba(255,255,255,0.2)" : "white",
+            borderRadius: 8, padding: "8px 20px", cursor: revealStage === 0 ? "default" : "pointer",
+            fontSize: 12, fontFamily: "inherit",
+            }}>
+            ← Previous
+        </button>
+        <div style={{ display: "flex" , gap: 6 }}>
+            {stages.map((_, i) => (
+            <div key={i} style={{ width: 8, height: 8, borderRadius: "50%" , background: i===revealStage ? "#F0886C" : i
+                < revealStage ? "rgba(240,136,108,0.4)" : "rgba(255,255,255,0.1)" , cursor: "pointer" ,
+                transition: "all 0.2s" , }} onClick={()=> setRevealStage(i)} />
+                ))}
+            </div>
+            <button onClick={()=> setRevealStage(Math.min(stages.length - 1, revealStage + 1))}
+                disabled={revealStage === stages.length - 1}
+                style={{
+                background: revealStage === stages.length - 1 ? "rgba(255,255,255,0.06)" : "#F0886C",
+                border: "none",
+                color: revealStage === stages.length - 1 ? "rgba(255,255,255,0.2)" : "white",
+                borderRadius: 8, padding: "8px 20px",
+                cursor: revealStage === stages.length - 1 ? "default" : "pointer",
+                fontSize: 12, fontWeight: 600, fontFamily: "inherit",
+                }}>
+                Next Reveal →
+            </button>
+        </div>
+    </div>
+    );
+    }
+
+    // ============================================================
+    // MAIN APP
+    // ============================================================
+    export default function SpectrumDemo() {
+    const [activeStation, setActiveStation] = useState("overview");
+    const [messages, setMessages] = useState([]);
+    const [started, setStarted] = useState(false);
+
+    const clientInfo = {
+    Name: "Alex Chen",
+    "Date of Birth": "15/03/1988",
+    "Case ID": "HC-2026-0442",
+    "Visit Type": "Walk-in",
+    };
+
+    const addMessage = useCallback((text, sender, method) => {
+    setMessages(prev => [...prev, {
+    text, sender, method: method || null,
+    time: timestamp(),
+    }]);
+    }, []);
+
+    const handleClientSend = useCallback((text, method) => {
+    addMessage(text, "client", method);
+    // Simulate officer greeting if first message
+    if (messages.length === 0) {
+    setTimeout(() => {
+    addMessage(`Hi ${clientInfo.Name.split(" ")[0]}, I'm your service officer. How can I help you today?`, "officer");
+    }, 800);
+    }
+    }, [messages.length, addMessage]);
+
+    const handleOfficerSend = useCallback((text) => {
+    addMessage(text, "officer");
+    }, [addMessage]);
+
+    const handleStart = () => {
+    setStarted(true);
+    setActiveStation("client");
+    };
+
+    const handleReset = () => {
+    setMessages([]);
+    setStarted(false);
+    setActiveStation("overview");
+    };
+
+    // Overview / landing
+    if (!started || activeStation === "overview") {
+    return (
+    <div style={{ height: "100vh" , display: "flex" , flexDirection: "column" , alignItems: "center" ,
+        justifyContent: "center" , background: "#0D0D1A" , fontFamily: "'DM Sans', sans-serif" , padding: 24, }}>
+        <link
+            href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap"
+            rel="stylesheet" />
+
+        <div style={{ maxWidth: 640, textAlign: "center" , }}>
+            <div style={{ fontSize: 11, letterSpacing: "0.25em" , textTransform: "uppercase" , color: "#F0886C" ,
+                marginBottom: 20, }}>
+                DIS 2026 Interactivity Demo
+            </div>
+            <h1 style={{ fontSize: 52, fontWeight: 400, color: "white" , fontFamily: "'Instrument Serif', serif" ,
+                lineHeight: 1.15, margin: "0 0 16px" , }}>
+                Spectrum
+            </h1>
+            <p style={{ fontSize: 16, color: "rgba(255,255,255,0.5)" , lineHeight: 1.7, margin: "0 0 40px" , maxWidth:
+                480, marginLeft: "auto" , marginRight: "auto" , }}>
+                Experience the asymmetry of AI-mediated institutional communication.
+                Navigate a service encounter from both sides — then see what was hidden.
+            </p>
+
+            <div style={{ display: "grid" , gridTemplateColumns: "1fr 1fr 1fr" , gap: 16, marginBottom: 40, }}>
+                {[
+                { num: "01", label: "Client Station", desc: "Communicate through constrained visual interfaces", color:
+                "#5B4FC4" },
+                { num: "02", label: "Officer Station", desc: "Respond with AI assistance and institutional tools",
+                color: "#3B6FE0" },
+                { num: "03", label: "Reflection", desc: "Reveal what each side could and couldn't see", color: "#F0886C"
+                },
+                ].map((s, i) => (
+                <div key={i} style={{ padding: "20px 16px" , borderRadius: 12, background: "rgba(255,255,255,0.03)" ,
+                    border: "1px solid rgba(255,255,255,0.06)" , textAlign: "left" , }}>
+                    <div style={{ fontSize: 10, color: s.color, letterSpacing: "0.15em" , marginBottom: 6 }}>
+                        STATION {s.num}
+                    </div>
+                    <div style={{ fontSize: 14, color: "white" , fontWeight: 600, marginBottom: 6 }}>
+                        {s.label}
+                    </div>
+                    <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" , lineHeight: 1.5 }}>
+                        {s.desc}
+                    </div>
+                </div>
+                ))}
+            </div>
+
+            <div style={{ padding: "16px 20px" , borderRadius: 10, background: "rgba(240,136,108,0.06)" ,
+                border: "1px solid rgba(240,136,108,0.12)" , marginBottom: 32, textAlign: "left" , }}>
+                <div style={{ fontSize: 11, color: "#F0886C" , fontWeight: 600, marginBottom: 6 }}>SCENARIO</div>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)" , lineHeight: 1.6 }}>
+                    {DEMO_SCENARIO.title}: {DEMO_SCENARIO.clientBrief}
+                </div>
+            </div>
+
+            <button onClick={handleStart} style={{ background: "linear-gradient(135deg, #F0886C 0%, #E86C50 100%)" ,
+                color: "white" , border: "none" , borderRadius: 12, padding: "14px 40px" , fontSize: 15, fontWeight:
+                600, cursor: "pointer" , fontFamily: "inherit" , boxShadow: "0 4px 20px rgba(240,136,108,0.3)" ,
+                transition: "all 0.2s" , }} onMouseOver={e=> e.currentTarget.style.transform = "translateY(-1px)"}
+                onMouseOut={e => e.currentTarget.style.transform = "translateY(0)"}
+                >
+                Begin Experience
+            </button>
+        </div>
+    </div>
+    );
+    }
+
+    return (
+    <div style={{ height: "100vh" , display: "flex" , flexDirection: "column" , background: "#0D0D1A" ,
+        fontFamily: "'DM Sans', sans-serif" , }}>
+        <link
+            href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap"
+            rel="stylesheet" />
+
+        {/* Station Switcher Nav */}
+        <div style={{ display: "flex" , alignItems: "center" , padding: "0 16px" , height: 48,
+            borderBottom: "1px solid rgba(255,255,255,0.06)" , gap: 4, }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "white" , fontFamily: "'Instrument Serif', serif" ,
+                marginRight: 16, }}>
+                Spectrum
+            </div>
+            {[
+            { key: "client", label: "Client", color: "#5B4FC4", icon: "📱" },
+            { key: "officer", label: "Officer", color: "#3B6FE0", icon: "💻" },
+            { key: "reflection", label: "Reflection", color: "#F0886C", icon: "🪞" },
+            ].map(s => (
+            <button key={s.key} onClick={()=> setActiveStation(s.key)}
+                style={{
+                padding: "6px 14px", borderRadius: 6,
+                border: activeStation === s.key ? `1px solid ${s.color}` : "1px solid transparent",
+                background: activeStation === s.key ? `${s.color}15` : "transparent",
+                color: activeStation === s.key ? s.color : "rgba(255,255,255,0.4)",
+                cursor: "pointer", fontSize: 12, fontFamily: "inherit",
+                display: "flex", alignItems: "center", gap: 6,
+                transition: "all 0.15s",
+                }}>
+                <span style={{ fontSize: 14 }}>{s.icon}</span>
+                {s.label}
+            </button>
+            ))}
+            <div style={{ flex: 1 }} />
+            <div style={{ fontSize: 11, color: "rgba(255,255,255,0.3)" , marginRight: 12, }}>
+                {messages.length} messages
+            </div>
+            <button onClick={handleReset} style={{ padding: "5px 12px" , borderRadius: 6,
+                border: "1px solid rgba(255,255,255,0.1)" , background: "transparent" , color: "rgba(255,255,255,0.4)" ,
+                cursor: "pointer" , fontSize: 11, fontFamily: "inherit" , }}>
+                Reset
+            </button>
+        </div>
+
+        {/* Station Content */}
+        <div style={{ flex: 1, overflow: "hidden" }}>
+            {activeStation === "client" && (
+            <div style={{ maxWidth: 420, margin: "0 auto" , height: "100%" ,
+                borderLeft: "1px solid rgba(255,255,255,0.06)" , borderRight: "1px solid rgba(255,255,255,0.06)" , }}>
+                <ClientStation messages={messages} onSend={handleClientSend} isConnected={true} />
+            </div>
+            )}
+            {activeStation === "officer" && (
+            <div style={{ height: "100%" }}>
+                <OfficerStation messages={messages} onSend={handleOfficerSend} isConnected={true}
+                    clientInfo={clientInfo} />
+            </div>
+            )}
+            {activeStation === "reflection" && (
+            <ReflectionStation conversationLog={messages} />
+            )}
+        </div>
+    </div>
+    );
+    }
