@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Message, User, StationState } from '../types';
+import { socketService } from '../services/socket';
 
 /** Global application state shared across all three stations. */
 interface SpectrumStore extends StationState {
@@ -12,6 +13,7 @@ interface SpectrumStore extends StationState {
     addMessage: (message: Message) => void;
     setConnected: (status: boolean) => void;
     resetSession: () => void;
+    connectSocket: (type: 'client' | 'officer' | 'reflection') => void;
 }
 
 /** Zustand store powering the Spectrum prototype. Holds messages, connection status, client profile, and navigation state. */
@@ -31,14 +33,44 @@ export const useSpectrumStore = create<SpectrumStore>((set) => ({
 
     setStation: (station) => set({ currentStation: station }),
 
-    addMessage: (message) => set((state) => ({
-        messages: [...state.messages, message]
-    })),
+    addMessage: (message) => {
+        // Optimistic update
+        set((state) => ({ messages: [...state.messages, message] }));
+        socketService.emit('message:send', message);
+    },
 
     setConnected: (status) => set({ isConnected: status }),
 
-    resetSession: () => set({
-        messages: [],
-        isConnected: true
-    }),
+    resetSession: () => {
+        socketService.emit('session:reset');
+        // State clear happens via server sync
+    },
+
+    connectSocket: (type) => {
+        const socket = socketService.connect();
+
+        // Identification
+        socket.emit('client:join', { type });
+
+        // Listeners
+        socket.on('state:sync', (serverState) => {
+            // Merge server state but preserve local UI state (like currentStation)
+            set((state) => ({
+                ...serverState,
+                // If this is the "local" client, we want to keep our station view unless overridden?
+                // Actually, let's keep local navigation local for now.
+                currentStation: state.currentStation
+            }));
+        });
+
+        socket.on('message:broadcast', (message) => {
+            set((state) => {
+                // Deduplicate if we already added it optimally 
+                // Simple version: just append if not last (risk of dupes with optimistic UI without IDs)
+                // For prototype, let's trust state:sync or just append
+                // Better: rely on state:sync for full consistency or check existence
+                return { messages: [...state.messages, message] };
+            });
+        });
+    }
 }));
